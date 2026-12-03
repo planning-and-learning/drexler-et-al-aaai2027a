@@ -1,0 +1,141 @@
+## PHASE: BENCHMARK PROPOSE
+
+Study the current policy/domain context and return adversarial generator configs.
+Before proposing configs, read the current policy path, generator source path,
+the promoted learning-pool problem paths, and rejection/frontier context needed
+to identify plausible policy weaknesses. The
+listed problems are exactly the tasks previously handed to the generator; no
+transient probe task is exposed. Do not run `benchmark.sh`, `execute.sh`,
+`prove.sh`, call MCP, or edit files.
+
+## Current Policy Path
+
+```text
+{{ current_artifact_path }}
+```
+
+## Current Policy
+
+```text
+{{ current_artifact }}
+```
+
+{{ input_file_contract }}
+
+Named domain/problem paths:
+
+```json
+{{ input_file_paths }}
+```
+
+## Configuration History
+
+```psv
+{{ configuration_history }}
+```
+
+This is the complete first-seen set of seedless configurations proposed so far.
+
+## Generator Signature
+
+```text
+{{ generator_signature }}
+```
+
+Use only keyword arguments accepted by this signature. Do not invent aliases for parameter names.
+
+## Generator Source Path
+
+```text
+{{ generator_source.path }}
+```
+
+## Generator Source
+
+```python
+{{ generator_source.source }}
+```
+
+Use the generator implementation, not only the signature, to infer validity constraints such as `return None`, parser errors, minimum resource requirements, and parameter relations. The proposed config should satisfy those source-level constraints unless the intent is explicitly to test rejection behavior.
+
+## Immediately Previous Proposed Task Outcome
+
+```psv
+{{ last_task_outcome }}
+```
+
+Use the current policy and previous outcome to formulate the next attack.
+Target a concrete policy flaw with complete configurations no larger than
+necessary to expose it. Scale parameters only when scale is part of the failure
+hypothesis, and keep unrelated dimensions minimal. Use multiple configurations
+to isolate relevant conditions, not as a size progression. Simplify
+configurations that were invalid, unsolvable, or over-budget before retrying.
+
+## Rejection From Previous Proposal
+
+```text
+{{ rejection }}
+```
+
+## Proved Frontier
+
+```json
+{{ proved_frontier }}
+```
+
+## max_successful_benchmark_rounds
+
+```text
+{{ max_successful_benchmark_rounds }}
+```
+
+## adversary_round
+
+```text
+{{ adversary_round }}
+```
+
+## Probe Contract
+
+Propose exactly {{ adversary_num_configs }} seedless base configuration(s). Never
+include `seed`; it is owned by the orchestrator.
+Each configuration must be a complete failure hypothesis; do not split one
+hypothesis's required preconditions across multiple configurations.
+
+## generator_accepts_seed
+
+```text
+{{ generator_accepts_seed }}
+```
+
+When this value is `true`, the orchestrator tries the next
+{{ adversary_max_seed_attempts }} consecutive task seeds for each base
+configuration from its global cursor (currently
+{{ adversary_task_seed_cursor }}). Assigned seed windows are disjoint, and
+their recorded `seed_stop` is exclusive. When the value is `false`, the
+generator has no `seed` parameter and each base configuration produces exactly
+one task.
+
+For each base configuration, the orchestrator retains at most
+{{ adversary_batch_size }} distinct execution/proof counterexample task(s) and
+stops that configuration after {{ adversary_max_unverifiable_tasks }}
+resource-limited task(s). Other configurations continue independently.
+
+
+Return one fenced JSON object:
+
+```json
+{
+  "verdict": "PROBE",
+  "intent": "one short attack hypothesis",
+  "configs": [
+    {"<generator_param>": "<json value>"}
+  ],
+  "notes": "optional short rationale"
+}
+```
+
+Use `verdict: PROBE` unless no plausible attack remains. Each seedless base
+configuration should target an under-covered regime and likely policy failure
+mode. The orchestrator filters invalid, unsolvable, and over-budget generated
+tasks before validation.

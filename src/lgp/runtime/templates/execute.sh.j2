@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Cheap multi-seed greedy execution of policy.txt on problems/.
+cd "$(dirname "$0")"
+cycle="$(cat .current_cycle 2>/dev/null || true)"
+refinement="$(cat .current_refinement 2>/dev/null || true)"
+node="$(cat .current_node 2>/dev/null || true)"
+if [ -z "$cycle" ] || [ -z "$node" ]; then
+  echo "no active node markers; wait for the orchestrator to enter a phase" >&2
+  exit 2
+fi
+if [ -n "$refinement" ]; then
+  node_output="../$cycle/$refinement/$node"
+else
+  node_output="../$cycle/$node"
+fi
+base="$node_output/exec_checks"
+mkdir -p "$base"
+d=""
+for i in $(seq 1 9999); do
+  d="$base/run_$(printf "%03d" "$i")"
+  if mkdir "$d" 2>/dev/null; then break; fi
+  d=""
+done
+[ -n "$d" ] || { echo "could not allocate exec_checks/run_NNN" >&2; exit 1; }
+status=0
+for problem in problems/*.pddl; do
+  [ -e "$problem" ] || { echo "no problems/*.pddl found" >&2; exit 2; }
+  stem="$(basename "$problem" .pddl)"
+  out="$d/$stem"
+  args=$("{{ python }}" -c 'import json,sys; d={"domain_file":"domain.pddl","problem_file":sys.argv[1],"sketch_file":"policy.txt","output_dir":sys.argv[2],"universal":False,"num_rollouts":{{ validation_num_rollouts }},"random_seed_start":0,"max_num_states":{{ trial_state_budget }},"max_time_seconds":{{ execute_max_time_s }},"solution_witness":{{ solution_witness }},"witness_trace":{{ witness_trace }},"plan_trace":{{ plan_trace }},"successors":{{ successors }}};
+if len(sys.argv) > 3 and sys.argv[3]: d["classifier_file"] = sys.argv[3];
+print(json.dumps(d))' "$problem" "$out" "{{ unsolvability_classifier_file or '' }}")
+  "{{ python }}" -m lgp.runtime.runir_cli find-solution --args-json "$args" --result-json "$out.result.json" >"$out.stdout.txt" 2>"$out.stderr.txt" || status=$?
+  cat "$out.result.json"
+  "{{ python }}" -c 'import json,sys; sys.exit(0 if json.load(open(sys.argv[1], encoding="utf-8")).get("primary", {}).get("successful") is True else 1)' "$out.result.json" || status=1
+  [ "$status" -eq 0 ] || break
+done
+exit "$status"

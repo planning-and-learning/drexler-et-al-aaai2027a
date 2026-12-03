@@ -1,0 +1,28 @@
+Bootstrap: localimage
+From: base.sif
+
+# Ground SIWR: sketch search through the pyrunir bindings in base.sif.
+# Build from the repository root (see apptainer/build.sh).
+
+%files
+    apptainer/ground-siwr.py /planner/ground-siwr.py
+
+%post
+    chmod +x /planner/ground-siwr.py
+
+%runscript
+    exec /planner/ground-siwr.py "$@"
+
+%test
+    /planner/ground-siwr.py --help > /dev/null
+
+%labels
+    Name RunIR-Ground-SIWR
+    Description Ground SIWR sketch search implemented through the pyrunir Python bindings
+    Authors Dominik Drexler
+    SupportsDerivedPredicates yes
+    SupportsQuantifiedPreconditions yes
+    SupportsQuantifiedEffects yes
+
+%help
+    apptainer run siwr-ground.sif <domain.pddl> <task.pddl> <plan.out> <sketch.txt> [--max-time SECONDS]

@@ -1,0 +1,73 @@
+(:classifier
+    (:symbol c2)
+    (:features
+        (:boolean
+            (:symbol b0)
+            (:expression
+                (b_nonempty
+                    (r_and
+                        (r_atomic_goal "walked" true)
+                        (r_complement
+                            (r_atomic_state "walked")
+                        )
+                    )
+                )
+            )
+        )
+        (:boolean
+            (:symbol b1)
+            (:expression
+                (b_nonempty
+                    (c_some
+                        (r_atomic_state "at_person")
+                        (c_some
+                            (r_inverse
+                                (r_atomic_state "at_car")
+                            )
+                            (c_top)
+                        )
+                    )
+                )
+            )
+        )
+        (:boolean
+            (:symbol b2)
+            (:expression
+                (b_nonempty
+                    (c_and
+                        (c_subset
+                            (r_atomic_state "partner_of")
+                            (r_composition
+                                (r_atomic_state "walked")
+                                (r_inverse
+                                    (r_atomic_state "at_person")
+                                )
+                            )
+                        )
+                        (c_some
+                            (r_composition
+                                (r_atomic_state "walked")
+                                (r_composition
+                                    (r_atomic_state "next")
+                                    (r_inverse
+                                        (r_atomic_state "at_tent")
+                                    )
+                                )
+                            )
+                            (c_top)
+                        )
+                    )
+                )
+            )
+        )
+    )
+    (:expression
+        (or
+            (and
+                b0
+                (not b1)
+                (not b2)
+            )
+        )
+    )
+)

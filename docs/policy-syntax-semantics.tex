@@ -1,0 +1,231 @@
+\documentclass[11pt]{article}
+
+\usepackage[a4paper,landscape,margin=0.6in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage[strings]{underscore}
+\usepackage{hyperref}
+
+% Keep only argument-wrapping or formatting helpers; \meta marks syntax placeholders, while mathematical symbols are written directly for compact, LLM-readable source.
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\meta}[1]{\ensuremath{\langle #1\rangle}}
+\newenvironment{compacttable}
+  {\begingroup\footnotesize\setlength{\tabcolsep}{3pt}}
+  {\endgroup}
+
+\title{Runir's General Policies Syntax and Semantics}
+\author{Dominik Drexler\\\href{mailto:dominik.drexler@liu.se}{dominik.drexler@liu.se}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{Used Symbols}
+
+\begin{compacttable}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.16\textwidth}
+                  >{\raggedright\arraybackslash}p{0.78\textwidth}}
+\toprule
+Symbol & Meaning \\
+\midrule
+\endhead
+$P$ & planning task \\
+$\mathcal{Q}$ & generalized planning problem, i.e., a class of tasks sharing a domain vocabulary and action schemas \\
+$M=\langle S,A,T,s_0,S_G\rangle$ & finite deterministic state model induced by a task \\
+$S,S_P$ & reachable state set, with the subscript indicating the task when needed \\
+$A$ & set of ground actions \\
+$T$ & transition relation, $T\subseteq S\times A\times S$ \\
+$s,s',s_0$ & states, with $s_0$ the initial state \\
+$a$ & ground action; $s\xrightarrow{a}s'$ abbreviates $(s,a,s')\in T$ \\
+$S_G$ & set of goal states \\
+$succ(s)$ & set of successor states of $s$ \\
+$\Phi=B\cup N$ & policy feature set, partitioned into boolean feature symbols $B$ and numerical feature symbols $N$; in declarations, $B$ and $N$ instead denote boolean and numerical feature expressions \\
+$b,n$ & boolean and numerical feature symbols, respectively \\
+$\mathbb{B},\mathbb{N},\infty$ & truth values, nonnegative integers, and the distinguished infinity value \\
+$b_P,n_P$ & task-relative interpretations of boolean and numerical features \\
+$\phi_P(s)$ & feature valuation of state $s$ in task $P$ \\
+$r=(C,E)$ & policy rule with condition set $C$ and effect set $E$ \\
+$\pi$ & general policy, i.e., a finite set of feature rules \\
+$n_f,n_r,n_c,n_e$ & finite numbers of feature declarations, rules, conditions, and effects, respectively \\
+\meta{X} & Runir syntax placeholder for the serialization of semantic entity $X$; monospaced text is literal syntax \\
+\bottomrule
+\end{longtable}
+\end{compacttable}
+
+\noindent\textbf{Top goal: Generality}---learn a policy that proves on the
+scaled training frontier and executes beyond it rather than merely fitting
+current tasks; \textbf{Soft goal 1: Total syntactic feature complexity}---among
+equally general correct policies, minimize the sum of the DL constructor-node
+counts of all declared feature expressions.
+
+\section{State Models}
+
+A planning task $P$ induces a finite deterministic state model
+\[
+  M = \langle S, A, T, s_0, S_G \rangle,
+\]
+where \(S\) is the set of reachable states, \(A\) is the set of
+ground actions, \(T \subseteq S \times A \times S\) is the
+transition relation, \(s_0\in S\) is the initial state, and
+\(S_G\subseteq S\) is the set of goal states.  We write
+\(s \xrightarrow{a} s'\) for \((s,a,s')\in T\), and
+\(succ(s)=\{s'\mid \exists a.\;s\xrightarrow{a}s'\}\).
+
+A state with no path to any state in \(S_G\) is a dead end. A policy is not
+allowed to rely on dead-end transitions when solving a solvable task. The
+validation tools may use a supplied dead-end classifier to mark such states
+early, but the policy semantics itself is defined over the concrete state model.
+
+A generalized planning problem is a class \(\mathcal{Q}\) of tasks that
+share a domain vocabulary and action schemas but may differ in objects, initial
+states, and goals. A general policy denotes one abstract controller that must
+work for every task \(P\in\mathcal{Q}\), not for one fixed state model.
+
+\section{Features and Valuations}
+
+A policy observes concrete states only through a finite feature set
+\(\Phi=B\cup N\). Boolean features \(b\in B\) map states to truth values,
+\(b_P:S_P\to\mathbb{B}\). Numerical features \(n\in N\) map states to natural
+numbers or infinity, \(n_P:S_P\to\mathbb{N}\cup\{\infty\}\). The feature interpretation is task
+relative because the concrete object universe changes with \(P\), but the
+feature symbols and expressions are shared by the policy.
+
+The feature valuation of a state \(s\) is
+\[
+  \phi_P(s) = \langle (b_P(s))_{b\in B}, (n_P(s))_{n\in N}\rangle.
+\]
+Boolean and numerical feature expressions are defined in
+\texttt{feature-syntax-semantics.tex}. In a Runir policy, features are declared
+once and then referenced by symbol in rule conditions and effects.
+
+\section{General Policies}
+
+A general policy is a finite set of rules over feature valuations. Each rule has
+conditions over the current valuation and effects over the transition from the
+current valuation to a successor valuation. A concrete transition is accepted
+when at least one rule is compatible with it. A policy with an empty
+\code{:rules} section accepts no transition.
+
+\begin{compacttable}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.18\textwidth}
+                  >{\raggedright\arraybackslash}p{0.38\textwidth}
+                  >{\raggedright\arraybackslash}p{0.38\textwidth}}
+\toprule
+Form & Runir Syntax Schema & Meaning \\
+\midrule
+\endhead
+Policy & \code{(:sketch (:features \meta{f_1} \(\ldots\) \meta{f_{n_f}}) (:rules \meta{r_1} \(\ldots\) \meta{r_{n_r}}))} & Declares shared features and abstract transition rules. \\
+Boolean feature & \code{(:boolean (:symbol \meta{b}) (:expression \meta{B}))} & Declares boolean feature symbol \(b\) with expression \(B\). \\
+Numerical feature & \code{(:numerical (:symbol \meta{n}) (:expression \meta{N}))} & Declares numerical feature symbol \(n\) with expression \(N\). \\
+Rule & \code{(:rule (:symbol \meta{r}) (:expression (:conditions \meta{c_1} \(\ldots\) \meta{c_{n_c}}) (:effects \meta{e_1} \(\ldots\) \meta{e_{n_e}})))} & Declares one abstract transition schema. \\
+\bottomrule
+\end{longtable}
+\end{compacttable}
+
+The \code{:features} and \code{:rules} sections are mandatory, occur in the
+displayed order, and may be empty. Feature symbols are globally unique across
+feature categories, and rule symbols are unique. Identifiers match
+\code{[A-Za-z_][A-Za-z0-9_-]*}. A semicolon outside a quoted string starts a
+comment through the end of the physical line. Inline feature expressions occur
+only in declarations; conditions and effects reference declared symbols.
+
+\section{Conditions}
+
+A condition is evaluated on the current state valuation \(\phi_P(s)\). Its
+argument must be a declared feature symbol, not an inline feature expression.
+An empty \code{(:conditions)} section is true.
+
+
+\begin{compacttable}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.18\textwidth}
+                  >{\raggedright\arraybackslash}p{0.30\textwidth}
+                  >{\raggedright\arraybackslash}p{0.46\textwidth}}
+\toprule
+Condition & Runir Syntax Schema & Semantics in state \(s\) \\
+\midrule
+\endhead
+Positive boolean & \code{(positive \meta{b})} & \(b_P(s)=\mathrm{true}\). \\
+Negative boolean & \code{(negative \meta{b})} & \(b_P(s)=\mathrm{false}\). \\
+Greater than zero & \code{(greater_zero \meta{n})} & \(n_P(s)>0\). \\
+Equal to zero & \code{(equal_zero \meta{n})} & \(n_P(s)=0\). \\
+\bottomrule
+\end{longtable}
+\end{compacttable}
+
+\section{Effects}
+
+An effect is evaluated on a concrete transition \(s\xrightarrow{a}s'\). Its
+argument must be a declared feature symbol. The keywords \code{positive} and
+\code{negative} are shared with conditions; inside \code{:effects} they refer to
+the successor valuation.
+Features omitted from \code{:effects} are unconstrained; omission does not mean
+\code{unchanged}. Consequently, an empty \code{(:effects)} section imposes no
+condition on the successor valuation.
+
+
+\begin{compacttable}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.18\textwidth}
+                  >{\raggedright\arraybackslash}p{0.30\textwidth}
+                  >{\raggedright\arraybackslash}p{0.46\textwidth}}
+\toprule
+Effect & Runir Syntax Schema & Semantics on \(s\xrightarrow{a}s'\) \\
+\midrule
+\endhead
+Positive boolean & \code{(positive \meta{b})} & \(b_P(s')=\mathrm{true}\). \\
+Negative boolean & \code{(negative \meta{b})} & \(b_P(s')=\mathrm{false}\). \\
+Unchanged boolean & \code{(unchanged \meta{b})} & \(b_P(s')=b_P(s)\). \\
+Increases numerical & \code{(increases \meta{n})} & \(n_P(s')>n_P(s)\). \\
+Decreases numerical & \code{(decreases \meta{n})} & \(n_P(s')<n_P(s)\). \\
+Unchanged numerical & \code{(unchanged \meta{n})} & \(n_P(s')=n_P(s)\). \\
+\bottomrule
+\end{longtable}
+\end{compacttable}
+
+\section{Compatibility and Execution}
+
+A rule \(r=(C,E)\) is compatible with a transition \(s\xrightarrow{a}s'\) in
+task \(P\) iff every condition in \(C\) holds in \(s\), and every effect in
+\(E\) holds across \(s\xrightarrow{a}s'\). A policy \(\pi\) accepts
+\(s\xrightarrow{a}s'\) iff some rule \(r\in\pi\) is compatible with that
+transition.
+Only immediate planning transitions are considered: validation never searches
+for a multi-step endpoint that happens to satisfy a rule. Universal validation
+branches over every accepted immediate successor and defines the correctness
+semantics used below. With \code{universal=false}, existential validation follows
+one accepted successor at each step; it is only a search shortcut for obtaining
+a witness or counterexample and cannot establish policy correctness. When
+successor shuffling is enabled, its seed can select different traversals.
+
+
+A \(\pi\)-trajectory is a finite or infinite state-action sequence
+\[
+  s_0,a_0,s_1,a_1,s_2,\ldots
+\]
+such that every step \(s_i\xrightarrow{a_i}s_{i+1}\) is accepted by \(\pi\).
+A goal state is terminal even if a rule would accept one of its outgoing
+transitions. A maximal \(\pi\)-trajectory therefore stops at a goal state, at
+a non-goal state with no accepted successor, or it is infinite.
+
+A policy solves a task \(P\) when every maximal \(\pi\)-trajectory starting
+at \(s_0\) is finite and ends in a goal state. Thus a correct policy must be
+closed over all accepted nondeterministic choices induced by its rules: it is
+not enough that one accepted action path reaches the goal. A policy solves a
+generalized planning problem \(\mathcal{Q}\) when it solves every solvable
+task \(P\in\mathcal{Q}\).
+
+Runir policies are fixed one-step controllers: rule applicability depends only
+on feature values and qualitative changes across one immediate transition, not
+on stored object parameters or a configurable search width. The separate
+Runir-MCP \code{prove_termination} analysis can establish structural
+termination (by default with at most 16 features and incomplete preprocessing
+enabled), but it is not an acceptance gate in this learning pipeline.
+
+\section*{Source}
+
+This document follows the generalized-planning policy model and qualitative
+feature-rule semantics of arXiv:2101.00692, adapted to Runir's concrete policy
+syntax and validation interface.
+
+\end{document}

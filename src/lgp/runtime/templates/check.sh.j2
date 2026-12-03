@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Parse + canonicalize policy.txt. Prints parser diagnostics on failure.
+cd "$(dirname "$0")"
+cycle="$(cat .current_cycle 2>/dev/null || true)"
+refinement="$(cat .current_refinement 2>/dev/null || true)"
+node="$(cat .current_node 2>/dev/null || true)"
+if [ -z "$cycle" ] || [ -z "$node" ]; then
+  echo "no active node markers; wait for the orchestrator to enter a phase" >&2
+  exit 2
+fi
+if [ -n "$refinement" ]; then
+  node_output="../$cycle/$refinement/$node"
+else
+  node_output="../$cycle/$node"
+fi
+base="$node_output/checks"
+mkdir -p "$base"
+d=""
+for i in $(seq 1 9999); do
+  d="$base/check_$(printf "%03d" "$i")"
+  if mkdir "$d" 2>/dev/null; then break; fi
+  d=""
+done
+[ -n "$d" ] || { echo "could not allocate checks/check_NNN" >&2; exit 1; }
+cp policy.txt "$d/policy.txt"
+args='{"domain_file":"domain.pddl","sketch_file":"policy.txt"}'
+if ! "{{ python }}" -m lgp.runtime.runir_cli reformat-policy --args-json "$args" --result-json "$d/result.json" >"$d/stdout.txt" 2>"$d/stderr.txt"; then
+  cat "$d/stdout.txt"
+  cat "$d/stderr.txt" >&2
+  exit 1
+fi
+cat "$d/result.json"

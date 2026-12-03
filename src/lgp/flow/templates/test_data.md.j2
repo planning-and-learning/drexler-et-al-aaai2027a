@@ -1,0 +1,93 @@
+# Held-out OOD task generation
+
+The learning result is sealed. Generate only held-out planning-task configurations
+for later cluster evaluation. Do not execute, prove, edit files, run scripts, or
+call tools. Return declarative JSON only.
+
+Propose exactly {{ batch_size }} task configuration(s). Each must use only generator parameters,
+satisfy the generator source constraints, differ from all indexed
+tasks/configurations and every other configuration in this batch, and scale
+moderately beyond training without extreme jumps.
+
+## Frozen winner
+
+```text
+{{ winner_policy }}
+```
+
+```sketch
+{{ winner_policy_text }}
+```
+
+## Domain and generator
+
+Domain: `{{ domain_pddl }}`
+
+```pddl
+{{ domain_pddl_text }}
+```
+
+Generator: `{{ generator_source_path }}`
+
+```text
+{{ generator_signature }}
+```
+
+```python
+{{ generator_source }}
+```
+
+## Training configurations (task-generation seeds omitted)
+
+```json
+{{ training_configs }}
+```
+
+Exact training-task fingerprints are checked internally and are intentionally not
+included here.
+
+## Prior adversary configuration summary
+
+```json
+{{ proposal_history }}
+```
+
+## Previous held-out rounds
+
+```json
+{{ previous_test_rounds }}
+```
+
+## Accepted held-out configurations
+
+```json
+{{ accepted_configs }}
+```
+
+An accepted held-out configuration may reuse an earlier held-out configuration's
+non-seed parameters with a new `seed`. It must not reuse the non-seed parameters
+of any training configuration.
+
+## Immediately previous proposed task outcome
+
+```json
+{{ last_task_outcome }}
+```
+
+Use the most recent round's concrete outcome to size the next task: shrink after
+rejection or failed generation, and grow one moderate step after acceptance.
+
+Target: {{ target_count }} tasks
+Accepted: {{ accepted_count }}
+
+Return exactly one fenced JSON object. The `configs` array must contain exactly
+{{ batch_size }} configuration objects:
+
+```json
+{
+  "verdict": "PROBE",
+  "intent": "short description of the moderate scaling step",
+  "configs": {{ config_examples }},
+  "notes": "optional rationale"
+}
+```

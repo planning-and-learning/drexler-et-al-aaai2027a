@@ -1,0 +1,28 @@
+Bootstrap: localimage
+From: base.sif
+
+# Lifted SIWR: sketch search through the pyrunir bindings in base.sif.
+# Build from the repository root (see apptainer/build.sh).
+
+%files
+    apptainer/lifted-siwr.py /planner/lifted-siwr.py
+
+%post
+    chmod +x /planner/lifted-siwr.py
+
+%runscript
+    exec /planner/lifted-siwr.py "$@"
+
+%test
+    /planner/lifted-siwr.py --help > /dev/null
+
+%labels
+    Name RunIR-Lifted-SIWR
+    Description Lifted SIWR sketch search implemented through the pyrunir Python bindings
+    Authors Dominik Drexler
+    SupportsDerivedPredicates yes
+    SupportsQuantifiedPreconditions yes
+    SupportsQuantifiedEffects yes
+
+%help
+    apptainer run siwr-lifted.sif <domain.pddl> <task.pddl> <plan.out> <sketch.txt> [--max-time SECONDS]

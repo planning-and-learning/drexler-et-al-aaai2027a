@@ -1,0 +1,15 @@
+prompt-prove-patch --domain_name barman --backend codex --model gpt-5.6-sol --reasoning-effort max
+prompt-prove-patch --domain_name blocks_3 --backend codex --model gpt-5.6-sol --reasoning-effort max
+prompt-prove-patch --domain_name blocks_4 --backend codex --model gpt-5.6-sol --reasoning-effort max
+prompt-prove-patch --domain_name childsnack --backend codex --model gpt-5.6-sol --reasoning-effort max
+prompt-prove-patch --domain_name delivery --backend codex --model gpt-5.6-sol --reasoning-effort max
+prompt-prove-patch --domain_name driverlog --backend codex --model gpt-5.6-sol --reasoning-effort max
+prompt-prove-patch --domain_name ferry --backend codex --model gpt-5.6-sol --reasoning-effort max
+prompt-prove-patch --domain_name floortile --backend codex --model gpt-5.6-sol --reasoning-effort max
+prompt-prove-patch --domain_name goldminer --backend codex --model gpt-5.6-sol --reasoning-effort max
+prompt-prove-patch --domain_name grid --backend codex --model gpt-5.6-sol --reasoning-effort max
+prompt-prove-patch --domain_name gripper --backend codex --model gpt-5.6-sol --reasoning-effort max
+prompt-prove-patch --domain_name hiking_binary --backend codex --model gpt-5.6-sol --reasoning-effort max
+prompt-prove-patch --domain_name logistics --backend codex --model gpt-5.6-sol --reasoning-effort max
+prompt-prove-patch --domain_name miconic --backend codex --model gpt-5.6-sol --reasoning-effort max
+prompt-prove-patch --domain_name satellite --backend codex --model gpt-5.6-sol --reasoning-effort max
