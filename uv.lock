@@ -383,7 +383,7 @@ requires-dist = [
     { name = "jinja2", specifier = ">=3.1.6" },
     { name = "lab", specifier = ">=8.10" },
     { name = "pocketflow", specifier = "==0.0.3" },
-    { name = "pypddl-datasets", specifier = ">=0.0.12,<0.1" },
+    { name = "pypddl-datasets", specifier = "==0.0.12" },
     { name = "pyrunir", specifier = ">=0.0.31,<0.1" },
     { name = "pyrunir-mcp", specifier = ">=0.0.34,<0.1" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=9.1.1" },
